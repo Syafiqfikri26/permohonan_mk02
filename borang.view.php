@@ -1,30 +1,3 @@
-<?php
-
-// Sambungan database.
-$conn = new PDO(
-    "mysql:host=localhost;dbname=db_permohonan;charset=utf8mb4",
-    "root",
-    ""
-);
-
-$conn->setAttribute(
-    PDO::ATTR_ERRMODE,
-    PDO::ERRMODE_EXCEPTION
-);
-
-
-// Ambil SEMUA rekod daripada MySQL.
-$sql = "SELECT id, RegNo, Nama, NoKP, Email, RoomNo
-        FROM pemohon
-        ORDER BY id DESC";
-
-$stmt = $conn->prepare($sql);
-$stmt->execute();
-
-$rekod = $stmt->fetchAll(PDO::FETCH_ASSOC);
-
-?>
-
 <!DOCTYPE html>
 <html lang="ms">
 
@@ -32,7 +5,7 @@ $rekod = $stmt->fetchAll(PDO::FETCH_ASSOC);
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>Senarai Permohonan Kamsis</title>
+    <title>Borang Permohonan Kamsis</title>
 
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
           rel="stylesheet">
@@ -40,101 +13,149 @@ $rekod = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 <body>
 
-<div class="container mt-5">
+<div class="container mt-4">
+
+    <!-- Butang Session, Cookies dan MySQL -->
+    <div class="d-flex justify-content-end gap-2 mb-4">
+
+        <form action="proses.php" method="POST">
+            <button type="submit"
+                    name="source"
+                    value="session"
+                    class="btn btn-primary">
+                Session
+            </button>
+        </form>
+
+        <form action="proses.php" method="POST">
+            <button type="submit"
+                    name="source"
+                    value="cookies"
+                    class="btn btn-success">
+                Cookies
+            </button>
+        </form>
+
+        <form action="proses.php" method="POST">
+            <button type="submit"
+                    name="source"
+                    value="mysql"
+                    class="btn btn-secondary">
+                MySQL
+            </button>
+        </form>
+
+    </div>
+
 
     <!-- Tajuk -->
     <h3 class="text-center mb-4">
-        SENARAI SEMUA PERMOHONAN KAMSIS
+        BORANG PERMOHONAN KAMSIS
     </h3>
 
 
-    <!-- Jumlah rekod -->
-    <div class="alert alert-info">
-        Jumlah rekod permohonan:
-        <strong><?= count($rekod) ?></strong>
-    </div>
+    <!-- Paparan ralat database -->
+    <?php showError($errors, 'database'); ?>
 
 
-    <!-- Jadual rekod -->
-    <div class="table-responsive">
-
-        <table class="table table-bordered table-striped">
-
-            <thead class="table-dark">
-
-                <tr>
-                    <th>ID</th>
-                    <th>RegNo</th>
-                    <th>Nama Penuh</th>
-                    <th>No. Kad Pengenalan</th>
-                    <th>E-mel</th>
-                    <th>RoomNo</th>
-                </tr>
-
-            </thead>
+    <!-- Borang permohonan -->
+    <form action="proses.php" method="POST">
 
 
-            <tbody>
+        <!-- RegNo -->
+        <div class="mb-3">
 
-                <?php if (!empty($rekod)): ?>
+            <label class="form-label">
+                RegNo <span class="text-danger">*</span>
+            </label>
 
-                    <?php foreach ($rekod as $row): ?>
+            <input type="text"
+                   name="RegNo"
+                   class="form-control"
+                   value="<?= showData($data, 'RegNo') ?>">
 
-                        <tr>
+            <?php showError($errors, 'RegNo'); ?>
 
-                            <td>
-                                <?= htmlspecialchars($row['id']) ?>
-                            </td>
-
-                            <td>
-                                <?= htmlspecialchars($row['RegNo']) ?>
-                            </td>
-
-                            <td>
-                                <?= htmlspecialchars($row['Nama']) ?>
-                            </td>
-
-                            <td>
-                                <?= htmlspecialchars($row['NoKP']) ?>
-                            </td>
-
-                            <td>
-                                <?= htmlspecialchars($row['Email']) ?>
-                            </td>
-
-                            <td>
-                                <?= htmlspecialchars($row['RoomNo']) ?>
-                            </td>
-
-                        </tr>
-
-                    <?php endforeach; ?>
-
-                <?php else: ?>
-
-                    <tr>
-                        <td colspan="6" class="text-center">
-                            Tiada rekod permohonan dijumpai.
-                        </td>
-                    </tr>
-
-                <?php endif; ?>
-
-            </tbody>
-
-        </table>
-
-    </div>
+        </div>
 
 
-    <!-- Butang kembali -->
-    <div class="mt-3">
+        <!-- Nama Penuh -->
+        <div class="mb-3">
 
-        <a href="index.php" class="btn btn-primary">
-            Kembali ke Borang
-        </a>
+            <label class="form-label">
+                Nama Penuh <span class="text-danger">*</span>
+            </label>
 
-    </div>
+            <input type="text"
+                   name="Nama"
+                   class="form-control"
+                   value="<?= showData($data, 'Nama') ?>">
+
+            <?php showError($errors, 'Nama'); ?>
+
+        </div>
+
+
+        <!-- Nombor Kad Pengenalan -->
+        <div class="mb-3">
+
+            <label class="form-label">
+                No. Kad Pengenalan <span class="text-danger">*</span>
+            </label>
+
+            <input type="text"
+                   name="NoKP"
+                   class="form-control"
+                   maxlength="12"
+                   value="<?= showData($data, 'NoKP') ?>">
+
+            <?php showError($errors, 'NoKP'); ?>
+
+        </div>
+
+
+        <!-- E-mel -->
+        <div class="mb-3">
+
+            <label class="form-label">
+                E-mel <span class="text-danger">*</span>
+            </label>
+
+            <input type="text"
+                   name="Email"
+                   class="form-control"
+                   value="<?= showData($data, 'Email') ?>">
+
+            <?php showError($errors, 'Email'); ?>
+
+        </div>
+
+
+        <!-- RoomNo -->
+        <div class="mb-3">
+
+            <label class="form-label">
+                RoomNo <span class="text-danger">*</span>
+            </label>
+
+            <input type="text"
+                   name="RoomNo"
+                   class="form-control"
+                   value="<?= showData($data, 'RoomNo') ?>">
+
+            <?php showError($errors, 'RoomNo'); ?>
+
+        </div>
+
+
+        <!-- Butang Submit -->
+        <button type="submit"
+                name="submit"
+                class="btn btn-primary w-100">
+            Submit
+        </button>
+
+    </form>
 
 </div>
 

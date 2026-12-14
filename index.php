@@ -1,4 +1,5 @@
 <?php
+
 // Session tamat apabila browser ditutup.
 session_set_cookie_params([
     'lifetime' => 0,
@@ -9,78 +10,107 @@ session_set_cookie_params([
 
 session_start();
 
+
+// Ambil jenis paparan.
+$papar = $_SESSION['active_source'] ?? 'session';
+
+
+// Sediakan data.
+$data = [];
+
+
 // Ambil mesej ralat.
 $errors = $_SESSION['errors'] ?? [];
 unset($_SESSION['errors']);
 
-$source = $_SESSION['active_source'] ?? 'session';
-$data = [];
 
-// Data borang selepas validasi gagal.
+// Ambil input lama jika validasi gagal.
 if (isset($_SESSION['form_data'])) {
 
     $data = $_SESSION['form_data'];
+
     unset($_SESSION['form_data']);
 
 } else {
 
-    // Pilih sumber data.
-    if ($source === 'session') {
+    // PAPAR DATA SESSION.
+    if ($papar === 'session') {
 
         $data = $_SESSION['application_data'] ?? [];
 
-    } elseif ($source === 'cookies') {
+    }
+
+    // PAPAR DATA COOKIES.
+    elseif ($papar === 'cookies') {
 
         if (isset($_COOKIE['application_data'])) {
-            $decoded = json_decode($_COOKIE['application_data'], true);
+
+            $decoded = json_decode(
+                $_COOKIE['application_data'],
+                true
+            );
+
             $data = is_array($decoded) ? $decoded : [];
+
         }
 
-    } elseif ($source === 'mysql') {
+    }
+
+    // PAPAR DATA MYSQL.
+    elseif ($papar === 'mysql') {
 
         try {
-            $conn = new PDO(
-                "mysql:host=localhost;dbname=db_permohonan;charset=utf8mb4",
+
+            $pdo = new PDO(
+                "mysql:host=localhost;dbname=db_permohonan_mk02;charset=utf8mb4",
                 "root",
                 ""
             );
 
-            $conn->setAttribute(
+            $pdo->setAttribute(
                 PDO::ATTR_ERRMODE,
                 PDO::ERRMODE_EXCEPTION
             );
 
-            // Ambil rekod paling terkini.
-            $stmt = $conn->query(
-                "SELECT RegNo, Nama, NoKP, Email, RoomNo
+            // Ambil satu rekod terkini.
+            $stmt = $pdo->query(
+                "SELECT id, RegNo, Nama, NoKP, Email, RoomNo
                  FROM pemohon
                  ORDER BY id DESC
                  LIMIT 1"
             );
 
-            $record = $stmt->fetch(PDO::FETCH_ASSOC);
-            $data = $record ?: [];
+            $data = $stmt->fetch(PDO::FETCH_ASSOC) ?: [];
 
         } catch (PDOException $e) {
 
             $errors['database'] =
-                "Gagal mendapatkan data daripada MySQL.";
+                'Gagal mendapatkan data daripada MySQL.';
+
         }
+
     }
+
 }
 
-// Paparkan data dengan selamat.
+
+// Fungsi memaparkan nilai input.
 function showData($data, $field) {
+
     return htmlspecialchars(
-        $data[$field] ?? '',
+        (string)($data[$field] ?? ''),
         ENT_QUOTES,
         'UTF-8'
     );
+
 }
 
-// Paparkan mesej ralat.
+
+// Fungsi memaparkan mesej ralat.
 function showError($errors, $field) {
+
     if (isset($errors[$field])) {
+
         echo '<div class="text-danger small mt-1">'
             . htmlspecialchars(
                 $errors[$field],
@@ -88,151 +118,13 @@ function showError($errors, $field) {
                 'UTF-8'
             )
             . '</div>';
+
     }
+
 }
+
+
+// Panggil paparan borang.
+require __DIR__ . '/borang.view.php';
+
 ?>
-
-<!DOCTYPE html>
-<html lang="ms">
-
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>Borang Permohonan Kamsis</title>
-
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
-          rel="stylesheet">
-</head>
-
-<body>
-
-<div class="container mt-4">
-
-    <!-- Butang Session, Cookies dan MySQL -->
-    <div class="d-flex justify-content-end gap-2 mb-4">
-
-        <form action="proses.php" method="POST">
-            <button type="submit"
-                    name="source"
-                    value="session"
-                    class="btn btn-primary">
-                Session
-            </button>
-        </form>
-
-        <form action="proses.php" method="POST">
-            <button type="submit"
-                    name="source"
-                    value="cookies"
-                    class="btn btn-success">
-                Cookies
-            </button>
-        </form>
-
-        <form action="proses.php" method="POST">
-            <button type="submit"
-                    name="source"
-                    value="mysql"
-                    class="btn btn-secondary">
-                MySQL
-            </button>
-        </form>
-
-    </div>
-
-    <!-- Tajuk -->
-    <h3 class="text-center mb-4">
-        BORANG PERMOHONAN KAMSIS
-    </h3>
-
-    <!-- Borang permohonan -->
-    <form action="proses.php" method="POST">
-
-        <div class="mb-3">
-            <label class="form-label">
-                RegNo <span class="text-danger">*</span>
-            </label>
-
-            <input type="text"
-                   name="RegNo"
-                   class="form-control"
-                   value="<?= showData($data, 'RegNo') ?>">
-
-            <?php showError($errors, 'RegNo'); ?>
-        </div>
-
-        <div class="mb-3">
-            <label class="form-label">
-                Nama Penuh <span class="text-danger">*</span>
-            </label>
-
-            <input type="text"
-                   name="Nama"
-                   class="form-control"
-                   value="<?= showData($data, 'Nama') ?>">
-
-            <?php showError($errors, 'Nama'); ?>
-        </div>
-
-        <div class="mb-3">
-            <label class="form-label">
-                No. Kad Pengenalan <span class="text-danger">*</span>
-            </label>
-
-            <input type="text"
-                   name="NoKP"
-                   class="form-control"
-                   value="<?= showData($data, 'NoKP') ?>">
-
-            <?php showError($errors, 'NoKP'); ?>
-        </div>
-
-        <div class="mb-3">
-            <label class="form-label">
-                E-mel <span class="text-danger">*</span>
-            </label>
-
-            <input type="text"
-                   name="Email"
-                   class="form-control"
-                   value="<?= showData($data, 'Email') ?>">
-
-            <?php showError($errors, 'Email'); ?>
-        </div>
-
-        <div class="mb-3">
-            <label class="form-label">
-                RoomNo <span class="text-danger">*</span>
-            </label>
-
-            <input type="text"
-                   name="RoomNo"
-                   class="form-control"
-                   value="<?= showData($data, 'RoomNo') ?>">
-
-            <?php showError($errors, 'RoomNo'); ?>
-        </div>
-
-        <?php showError($errors, 'database'); ?>
-
-        <button type="submit"
-                name="submit"
-                class="btn btn-primary w-100">
-            Submit
-        </button>
-
-    </form>
-
-    <!-- Pautan senarai permohonan -->
-    <div class="mt-3">
-        <a href="borang.view.php"
-           class="btn btn-outline-primary w-100">
-            Lihat Senarai Semua Permohonan
-        </a>
-    </div>
-
-</div>
-
-</body>
-</html>
